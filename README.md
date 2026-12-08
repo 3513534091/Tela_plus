@@ -19,7 +19,7 @@ Zero decode. Zero re-encode. No `opencv`, no `torch`, no `imageio-ffmpeg`, no re
 
 | Input | Type | Meaning |
 |---|---|---|
-| `video_path` | STRING | the `video_path` output of `TelaVideoRender` |
+| `video_path` | STRING, **socket only** | wire it to the `video_path` output of `TelaVideoRender`. There is deliberately no text widget: with nothing to hide when the link is made, the slot stays level with the output. |
 | `filename_prefix` | STRING | destination under `ComfyUI/output`; a slash creates a subfolder (`tela/video` → `output/tela/video_00001_.mp4`) |
 | `mode` | combo | `copy` · `hardlink` · `move` |
 
@@ -42,7 +42,7 @@ result shows up as a normal video preview in the ComfyUI UI.
 
 ```bash
 cd ComfyUI/custom_nodes
-git clone https://github.com/<owner>/tela_plus.git
+git clone https://github.com/3513534091/Tela_plus.git
 ```
 
 Restart ComfyUI. There is no `pip install` step — the node only uses the standard library.
@@ -62,8 +62,9 @@ Set `filename_prefix` to something like `tela/cosplay` and the clip lands in
   native `ui.PreviewVideo` result.
 - Older builds automatically fall back to a **classic `INPUT_TYPES` node** that reports its result
   through the legacy `gifs` UI payload.
-- Works next to `tela`'s own node, and just as well with the CLI (`tela render -o …`) if you point
-  `video_path` at the produced file.
+- Works next to `tela`'s own node. Because `video_path` is socket-only, a render made from the CLI
+  (`tela render -o …`) should go through ComfyUI's own `Load Video` node instead — that one reads from
+  the `input` folder, whereas this node is fed by a link.
 
 ## License
 
