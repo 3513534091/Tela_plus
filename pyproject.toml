@@ -1,5 +1,5 @@
-[project]
-name = "tela_plus"
+﻿[project]
+name = "Tela_plus"
 version = "0.1.0"
 description = "Save tela serve videos into ComfyUI's output folder without decoding them"
 license = { text = "MIT" }
