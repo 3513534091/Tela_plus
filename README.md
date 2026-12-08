@@ -23,12 +23,9 @@ Zero decode. Zero re-encode. No `opencv`, no `torch`, no `imageio-ffmpeg`, no re
 | `filename_prefix` | STRING | destination under `ComfyUI/output`; a slash creates a subfolder (`tela/video` → `output/tela/video_00001_.mp4`) |
 | `mode` | combo | `copy` · `hardlink` · `move` |
 
-| Output | Type | Meaning |
-|---|---|---|
-| `saved_path` | STRING | absolute path of the saved file |
-
-A running counter is appended (`_00001_`, `_00002_`, …), so **nothing is ever overwritten**, and the
-result shows up as a normal video preview in the ComfyUI UI.
+It is a **terminal node**: no output slots at all. A running counter is appended (`_00001_`, `_00002_`,
+…), so **nothing is ever overwritten**, and the saved clip shows up as a normal video preview in the
+ComfyUI UI straight from the node.
 
 ### Modes
 
