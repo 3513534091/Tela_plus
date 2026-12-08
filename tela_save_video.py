@@ -181,14 +181,13 @@ def _build_v3_node():
                                 "volume (free, falls back to copy), move = take the file away.",
                     ),
                 ],
-                outputs=[io.String.Output("saved_path", tooltip="Absolute path of the saved file.")],
+                outputs=[],
             )
 
         @classmethod
         def execute(cls, video_path, filename_prefix=DEFAULT_PREFIX, mode=DEFAULT_MODE):
             dest, subfolder, filename = save_tela_video(video_path, filename_prefix, mode)
             return io.NodeOutput(
-                dest,
                 ui=ui.PreviewVideo([ui.SavedResult(filename, subfolder, io.FolderType.output)]),
             )
 
@@ -209,16 +208,15 @@ class TelaSaveVideoLegacy:
             }
         }
 
-    RETURN_TYPES = ("STRING",)
-    RETURN_NAMES = ("saved_path",)
+    RETURN_TYPES = ()
+    RETURN_NAMES = ()
     FUNCTION = "save"
     OUTPUT_NODE = True
     CATEGORY = "tela"
 
     def save(self, video_path, filename_prefix=DEFAULT_PREFIX, mode=DEFAULT_MODE):
         dest, subfolder, filename = save_tela_video(video_path, filename_prefix, mode)
-        return {"ui": {"gifs": [_preview_payload(filename, subfolder, dest)]},
-                "result": (dest,)}
+        return {"ui": {"gifs": [_preview_payload(filename, subfolder, dest)]}}
 
 
 def _load_node_class():
