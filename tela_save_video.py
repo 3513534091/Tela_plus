@@ -162,8 +162,10 @@ def _build_v3_node():
                 inputs=[
                     io.String.Input(
                         "video_path",
-                        default="",
-                        tooltip="The video_path STRING returned by TelaVideoRender.",
+                        force_input=True,
+                        tooltip="Connect the video_path STRING output of TelaVideoRender. "
+                                "Socket-only on purpose: with no text widget to hide, the slot "
+                                "lines up with the output instead of leaving a gap.",
                     ),
                     io.String.Input(
                         "filename_prefix",
@@ -187,7 +189,7 @@ def _build_v3_node():
             dest, subfolder, filename = save_tela_video(video_path, filename_prefix, mode)
             return io.NodeOutput(
                 dest,
-                ui=ui.PreviewVideo([ui.SavedResult(filename, subfolder, ui.FolderType.output)]),
+                ui=ui.PreviewVideo([ui.SavedResult(filename, subfolder, io.FolderType.output)]),
             )
 
     return TelaSaveVideo
@@ -201,7 +203,7 @@ class TelaSaveVideoLegacy:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "video_path": ("STRING", {"default": "", "multiline": False}),
+                "video_path": ("STRING", {"forceInput": True}),
                 "filename_prefix": ("STRING", {"default": DEFAULT_PREFIX}),
                 "mode": (list(MODES), {"default": DEFAULT_MODE}),
             }
