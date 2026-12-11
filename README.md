@@ -50,7 +50,7 @@ different feature: they preserve identity or material and leave the composition 
 | `frames` | 22 | tela rounds up to `17*n+5` (5, 22, 39, 56, 73, 90, 107, 124, …) |
 | `seed` / `steps` / `cfg` | 0 / 6 / 0.0 | `cfg = 0` means "leave it to the server" |
 | `sampler` | `euler` | `euler` · `lcm` · `piflow`. `pika_6` is CLI-only — HTTP rejects it |
-| `audio` | `none` | `none` · `generate` · `forced` |
+| `audio` | `none` | `none` (silent) or `generate` (synthesise a track). **`forced` is not offered**: it means "reuse the sound inside the input clip", and two still frames carry no sound, so tela answers *"the render needs the clip's sound (forced audio)"*. Need a clip's own audio preserved? Use a reference video with tela's `TelaVideoRender` |
 | `first_frame` / `last_frame` | — | IMAGE; encoded to PNG data URI for you |
 | `prompt_neg` | — | sent as `prompt_neg`; the key is **not** `negative_prompt` |
 | `model` | `minimax-h3-fl2va-nvfp4.safetensors` | must be FL2VA for first/last frames; switching reloads weights (~3–4 s) |

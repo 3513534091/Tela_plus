@@ -44,7 +44,11 @@ DEFAULT_MODEL = "minimax-h3-fl2va-nvfp4.safetensors"
 DEFAULT_PREFIX = "better_tela/fl2v"
 
 SAMPLERS = ("euler", "lcm", "piflow")
-AUDIO_MODES = ("none", "generate", "forced")
+#: ``forced`` ("reuse the sound already inside the input clip") is deliberately
+#: absent: this node feeds tela two still images, which carry no sound, so tela
+#: answers "the render needs the clip's sound (forced audio)". Offering a value
+#: that cannot ever work is worse than not offering it.
+AUDIO_MODES = ("none", "generate")
 SPARK_MODES = ("auto", "on", "off")
 
 RETRY_BUDGET_S = 30.0
@@ -171,7 +175,11 @@ def build_payload(prompt, width, height, frames, seed, steps, sampler, audio,
             f"(tela rejects 'pika_6' over HTTP even though the CLI accepts it.)"
         )
     if audio not in AUDIO_MODES:
-        raise ValueError(f"{DISPLAY_NAME}: audio must be one of {AUDIO_MODES}, got {audio!r}")
+        raise ValueError(
+            f"{DISPLAY_NAME}: audio must be one of {AUDIO_MODES}, got {audio!r}. "
+            f"'forced' is not offered: it means \"reuse the sound inside the input "
+            f"clip\", and first/last frames carry no sound."
+        )
     if spark not in SPARK_MODES:
         raise ValueError(f"{DISPLAY_NAME}: spark must be one of {SPARK_MODES}, got {spark!r}")
 
