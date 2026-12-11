@@ -65,6 +65,11 @@ through the node — the raw HTTP request alone is 12.4 s, the rest is PNG encod
 result is 22 frames at 24 fps (0.92 s). Output frame 0 and the last frame land on the inputs with a
 mean absolute error of 0.02 — the small residual is VAE round-tripping, not misalignment.
 
+**Progress bar:** tela already reports a percentage on every job, so the node feeds it straight into
+ComfyUI's progress bar (`comfy.utils.ProgressBar`, which throttles to 100 ms / 0.5 %). You get a real
+`%` on the node the whole way through a long render. Outside ComfyUI the reporting degrades to a
+no-op, so the render helper still works from a plain script.
+
 ## Node 2 — `Better Tela Save Video`
 
 Category `better_tela`. `TelaVideoRender` hands back a plain **string** holding the path of a

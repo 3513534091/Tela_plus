@@ -215,6 +215,53 @@ def build_payload(prompt, width, height, frames, seed, steps, sampler, audio,
 
 
 # --------------------------------------------------------------------------- #
+# progress
+# --------------------------------------------------------------------------- #
+def _safe(callback, job):
+    """Call a progress callback and never let it break a render."""
+    if callback is None:
+        return
+    try:
+        callback(job)
+    except Exception:
+        pass
+
+
+class _TelaProgress:
+    """Feed tela's own 0-100 ``progress`` into ComfyUI's progress bar.
+
+    ComfyUI drives the bar from ``comfy.utils.ProgressBar``, which reports through
+    ``PROGRESS_BAR_HOOK`` (100 ms / 0.5 % throttle). That hook only exists inside a
+    node execution, so outside ComfyUI this quietly degrades to a no-op and
+    ``render_first_last_video`` stays usable from a plain script.
+    """
+
+    def __init__(self, total=100):
+        self._bar = None
+        try:
+            import comfy.utils  # noqa: F401  (only importable inside ComfyUI)
+            self._bar = comfy.utils.ProgressBar(total)
+        except Exception:
+            self._bar = None
+
+    @property
+    def active(self):
+        return self._bar is not None
+
+    def __call__(self, job):
+        if self._bar is None or not isinstance(job, dict):
+            return
+        pct = job.get("progress")
+        if pct is None:
+            return
+        self._bar.update_absolute(max(0.0, min(float(self._bar.total), float(pct))))
+
+    def finish(self):
+        if self._bar is not None:
+            self._bar.update_absolute(self._bar.total)
+
+
+# --------------------------------------------------------------------------- #
 # render
 # --------------------------------------------------------------------------- #
 def render_first_last_video(prompt, width=512, height=768, frames=22, seed=0,
@@ -247,6 +294,7 @@ def render_first_last_video(prompt, width=512, height=768, frames=22, seed=0,
         raise RuntimeError(f"{DISPLAY_NAME}: tela did not return a job id: {job!r}")
 
     try:
+        _safe(progress, job)  # queued, 0 %
         while job.get("status") in ("queued", "in_progress"):
             if time.monotonic() > deadline:
                 _delete_job(base, job_id)
@@ -254,10 +302,9 @@ def render_first_last_video(prompt, width=512, height=768, frames=22, seed=0,
                     f"{DISPLAY_NAME}: job {job_id} still {job.get('status')} after "
                     f"{timeout_s}s; it was cancelled on the server."
                 )
-            if progress is not None:
-                progress(job)
             time.sleep(float(poll_interval_s))
             job = _json_request(f"{base}/v1/videos/{job_id}", retry_budget_s=RETRY_BUDGET_S)
+            _safe(progress, job)
 
         if job.get("status") != "completed":
             if job.get("status") == "failed":
@@ -377,6 +424,7 @@ def _build_v3_node():
                     first_frame=None, last_frame=None, prompt_neg="",
                     model=DEFAULT_MODEL, shift="12/3", knots="", spark="auto",
                     filename_prefix=DEFAULT_PREFIX, poll_interval_s=0.5, timeout_s=1800):
+            bar = _TelaProgress()
             res = render_first_last_video(
                 prompt=prompt, width=width, height=height, frames=frames, seed=seed,
                 steps=steps, cfg=cfg, sampler=sampler, audio=audio,
@@ -384,7 +432,9 @@ def _build_v3_node():
                 model=model, shift=shift, knots=knots, spark=spark,
                 filename_prefix=filename_prefix, server_url=server_url,
                 poll_interval_s=poll_interval_s, timeout_s=timeout_s,
+                progress=bar,
             )
+            bar.finish()
             return io.NodeOutput(
                 res["path"],
                 ui=ui.PreviewVideo([
@@ -439,6 +489,7 @@ class TelaFirstLastFrameVideoLegacy:
                first_frame=None, last_frame=None, prompt_neg="",
                model=DEFAULT_MODEL, shift="12/3", knots="", spark="auto",
                filename_prefix=DEFAULT_PREFIX, poll_interval_s=0.5, timeout_s=1800):
+        bar = _TelaProgress()
         res = render_first_last_video(
             prompt=prompt, width=width, height=height, frames=frames, seed=seed,
             steps=steps, cfg=cfg, sampler=sampler, audio=audio,
@@ -446,7 +497,9 @@ class TelaFirstLastFrameVideoLegacy:
             model=model, shift=shift, knots=knots, spark=spark,
             filename_prefix=filename_prefix, server_url=server_url,
             poll_interval_s=poll_interval_s, timeout_s=timeout_s,
+            progress=bar,
         )
+        bar.finish()
         return {
             "ui": {"gifs": [_preview_payload(res["filename"], res["subfolder"], res["path"])]},
             "result": (res["path"],),
