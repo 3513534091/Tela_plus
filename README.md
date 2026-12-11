@@ -1,4 +1,8 @@
-# tela_plus
+# better_tela
+
+> Formerly [`tela_plus`](https://github.com/3513534091/Tela_plus) — renamed on 2026-12-11. The repository,
+> the installation folder and the ComfyUI category follow the new name. The **node id stays
+> `TelaSaveVideo`**, so workflows built against `tela_plus` keep loading unchanged.
 
 A one-node ComfyUI extension that **files away videos produced by `tela serve`** — without decoding them.
 
@@ -15,7 +19,7 @@ Zero decode. Zero re-encode. No `opencv`, no `torch`, no `imageio-ffmpeg`, no re
 
 ## Node
 
-**`Tela Save Video`** — category `tela`
+**`Better Tela Save Video`** — category `better_tela`
 
 | Input | Type | Meaning |
 |---|---|---|
@@ -39,7 +43,7 @@ ComfyUI UI straight from the node.
 
 ```bash
 cd ComfyUI/custom_nodes
-git clone https://github.com/3513534091/Tela_plus.git
+git clone https://github.com/3513534091/better_tela.git
 ```
 
 Restart ComfyUI. There is no `pip install` step — the node only uses the standard library.
@@ -47,11 +51,12 @@ Restart ComfyUI. There is no `pip install` step — the node only uses the stand
 ## Usage
 
 ```
-TelaVideoRender.video_path ──▶ Tela Save Video ──▶ saved_path
+TelaVideoRender.video_path ──▶ Better Tela Save Video ──▶ saved to output/ + preview
 ```
 
 Set `filename_prefix` to something like `tela/cosplay` and the clip lands in
-`output/tela/cosplay_00001_.mp4` with a preview in the UI.
+`output/tela/cosplay_00001_.mp4` with a preview in the UI. The default prefix is still `tela/video`;
+it was left alone deliberately so that an existing workflow writes to the same place it always did.
 
 ## Compatibility
 

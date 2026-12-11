@@ -1,4 +1,4 @@
-"""Tela Plus — a tiny ComfyUI node that files away `tela serve` videos.
+"""better_tela — a tiny ComfyUI node that files away `tela serve` videos.
 
 The `TelaVideoRender` node returns a plain ``STRING`` holding the path of a
 finished MP4.  Turning that into something usable normally means decoding the
@@ -19,9 +19,10 @@ except Exception:  # pragma: no cover - lets the module be imported standalone
     folder_paths = None  # type: ignore
 
 NODE_ID = "TelaSaveVideo"
-DISPLAY_NAME = "Tela Save Video"
+DISPLAY_NAME = "Better Tela Save Video"
 DEFAULT_PREFIX = "tela/video"
 DEFAULT_MODE = "copy"
+NODE_CATEGORY = "better_tela"
 
 #: ``copy``    – duplicate the file (safe, costs disk)
 #: ``hardlink``– same bytes under a second name on the same volume (free),
@@ -91,19 +92,19 @@ def save_tela_video(video_path: str, filename_prefix: str = DEFAULT_PREFIX,
     src = _clean_path(video_path)
     if not src:
         raise ValueError(
-            "Tela Save Video: 'video_path' is empty — connect the TelaVideoRender "
+            "Better Tela Save Video: 'video_path' is empty — connect the TelaVideoRender "
             "node's video_path output."
         )
     if not os.path.isfile(src):
         raise FileNotFoundError(
-            f"Tela Save Video: no file at '{src}'. If the render used the default "
+            f"Better Tela Save Video: no file at '{src}'. If the render used the default "
             f"output_path, check that the tela serve process is still running and "
             f"that the temporary file was not cleaned up."
         )
 
     mode = (mode or DEFAULT_MODE).lower()
     if mode not in MODES:
-        raise ValueError(f"Tela Save Video: unknown mode '{mode}', expected one of {MODES}")
+        raise ValueError(f"Better Tela Save Video: unknown mode '{mode}', expected one of {MODES}")
 
     ext = os.path.splitext(src)[1].lower().lstrip(".") or "mp4"
     folder, name, subfolder = _next_target(filename_prefix, ext)
@@ -153,7 +154,7 @@ def _build_v3_node():
             return io.Schema(
                 node_id=NODE_ID,
                 display_name=DISPLAY_NAME,
-                category="tela",
+                category=NODE_CATEGORY,
                 description=(
                     "Saves the MP4 produced by a tela serve render into ComfyUI's "
                     "output folder without decoding it into images or audio."
@@ -212,7 +213,7 @@ class TelaSaveVideoLegacy:
     RETURN_NAMES = ()
     FUNCTION = "save"
     OUTPUT_NODE = True
-    CATEGORY = "tela"
+    CATEGORY = NODE_CATEGORY
 
     def save(self, video_path, filename_prefix=DEFAULT_PREFIX, mode=DEFAULT_MODE):
         dest, subfolder, filename = save_tela_video(video_path, filename_prefix, mode)
