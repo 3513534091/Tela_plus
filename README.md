@@ -1,25 +1,78 @@
 # better_tela
 
 > Formerly [`tela_plus`](https://github.com/3513534091/Tela_plus) — renamed on 2026-12-11. The repository,
-> the installation folder and the ComfyUI category follow the new name. The **node id stays
-> `TelaSaveVideo`**, so workflows built against `tela_plus` keep loading unchanged.
+> the installation folder and the ComfyUI category follow the new name. The save node's id stays
+> `TelaSaveVideo`, so workflows built against `tela_plus` keep loading unchanged.
 
-A one-node ComfyUI extension that **files away videos produced by `tela serve`** — without decoding them.
+Two small ComfyUI nodes for [`tela`](https://github.com/sfumato-ai/tela):
 
-`tela`'s ComfyUI node (`TelaVideoRender`) writes an MP4 on the server side and returns a plain
-**string** holding its path (`video_path`). That string cannot be previewed, and feeding it into a
-loader means decoding the whole clip into an `IMAGE` batch: hundreds of megabytes of RAM, an ffmpeg
-round trip, and usually a re-encode on the way out — for a file that is already finished.
+1. **render a video from a first and/or last frame** — the pair `tela serve` has accepted since 0.5.18
+   but which no ComfyUI node exposes;
+2. **file a finished render away** into `output/` with a preview — without decoding it.
 
-This node does the boring thing instead:
+## Why
+
+`tela` ships two ComfyUI nodes of its own — `TelaVideoRender` (text-to-video, and image-to-video
+through `input_reference`) and `TelaImageRender`. That leaves two gaps this package fills:
+
+- **First/last frames are unreachable from the UI.** Since 0.5.18 `/v1/videos` accepts `first_frame`
+  and `last_frame`, but the images have to be shipped as **data URIs** and only work on the FL2VA
+  checkpoint. No node offers those inputs.
+- **A finished render comes back as a bare path string.** Turning that into something previewable
+  normally means decoding the clip into an `IMAGE` batch: hundreds of megabytes of RAM, an ffmpeg
+  round trip, and a re-encode — for a file that is already encoded.
+
+Both nodes talk HTTP to a running `tela serve`, so they get the KV cache and the warm weights that
+the subprocess-based plugins throw away on every queue.
+
+## Node 1 — `Better Tela First/Last Frame Video`
+
+Category `better_tela`. Queues one `/v1/videos` job, polls it, pulls the MP4 down, saves it under
+`output/` with a running counter and shows a video preview. Also returns the saved path as
+`video_path` if you want to keep going downstream.
+
+**What the two images mean — they are not reference images:**
+
+| You connect | You get |
+|---|---|
+| `first_frame` only | image-to-video: frame 0 is exactly that picture |
+| `last_frame` only | the clip resolves *into* that picture |
+| both | a transition; give the same image twice for a seamless loop |
+
+Reference images (`refs` / `input_reference`, used by the official `TelaVideoRender.ref_image`) are a
+different feature: they preserve identity or material and leave the composition free.
+
+| Input | Default | Notes |
+|---|---|---|
+| `server_url` | `http://127.0.0.1:8765` | upstream defaults to `8080`; this machine runs 8765 |
+| `prompt` | — | what happens *between* the frames |
+| `width` / `height` | 512 / 768 | must be multiples of 32; the node says so and suggests the nearest legal size |
+| `frames` | 22 | tela rounds up to `17*n+5` (5, 22, 39, 56, 73, 90, 107, 124, …) |
+| `seed` / `steps` / `cfg` | 0 / 6 / 0.0 | `cfg = 0` means "leave it to the server" |
+| `sampler` | `euler` | `euler` · `lcm` · `piflow`. `pika_6` is CLI-only — HTTP rejects it |
+| `audio` | `none` | `none` · `generate` · `forced` |
+| `first_frame` / `last_frame` | — | IMAGE; encoded to PNG data URI for you |
+| `prompt_neg` | — | sent as `prompt_neg`; the key is **not** `negative_prompt` |
+| `model` | `minimax-h3-fl2va-nvfp4.safetensors` | must be FL2VA for first/last frames; switching reloads weights (~3–4 s) |
+| `shift` | `12/3` | a **string** — sending the number 12 is a 400 |
+| `knots` | empty | e.g. `1.0,0.9,0.7,0.4,0.0`; empty = omitted |
+| `spark` | `auto` | `auto` leaves the server default alone; `on` / `off` force it |
+| `filename_prefix` | `better_tela/fl2v` | slash makes a subfolder, counter is appended, nothing is overwritten |
+| `poll_interval_s` / `timeout_s` | 0.5 / 1800 | on timeout the job is cancelled on the server too |
+
+Measured on this machine (RTX 5070 Ti Laptop, 512×768, 22 frames, 6 steps): **14.5 s** end to end
+through the node — the raw HTTP request alone is 12.4 s, the rest is PNG encoding plus polling. The
+result is 22 frames at 24 fps (0.92 s). Output frame 0 and the last frame land on the inputs with a
+mean absolute error of 0.02 — the small residual is VAE round-tripping, not misalignment.
+
+## Node 2 — `Better Tela Save Video`
+
+Category `better_tela`. `TelaVideoRender` hands back a plain **string** holding the path of a
+finished MP4. This node does the boring thing instead:
 
 > copy the bytes into ComfyUI's `output` folder, then tell the frontend it's there.
 
 Zero decode. Zero re-encode. No `opencv`, no `torch`, no `imageio-ffmpeg`, no requirements at all.
-
-## Node
-
-**`Better Tela Save Video`** — category `better_tela`
 
 | Input | Type | Meaning |
 |---|---|---|
@@ -46,37 +99,47 @@ cd ComfyUI/custom_nodes
 git clone https://github.com/3513534091/better_tela.git
 ```
 
-Restart ComfyUI. There is no `pip install` step — the node only uses the standard library.
+Restart ComfyUI. There is no `pip install` step: both nodes use only the standard library, plus the
+`numpy` / `PIL` / `torch` that ComfyUI already ships.
+
+`tela serve` must be running for both nodes:
+
+```bash
+tela serve --models D:\AI\Tela --checkpoint minimax-h3-ref2va-nvfp4.safetensors \
+           --quant dit=nvfp4 --vram-budget 12gb --port 8765
+```
+
+First/last frames additionally need an **FL2VA** checkpoint in `diffusion_models/`; the node switches
+to it per request via the `model` field, which costs a ~3–4 s weight reload the first time.
 
 ## Usage
 
 ```
-TelaVideoRender.video_path ──▶ Better Tela Save Video ──▶ saved to output/ + preview
-```
+first_frame ─┐
+             ├─▶ Better Tela First/Last Frame Video ──▶ output/better_tela/fl2v_00001_.mp4 + preview
+last_frame  ─┘
 
-Set `filename_prefix` to something like `tela/cosplay` and the clip lands in
-`output/tela/cosplay_00001_.mp4` with a preview in the UI. The default prefix is still `tela/video`;
-it was left alone deliberately so that an existing workflow writes to the same place it always did.
+TelaVideoRender.video_path ──▶ Better Tela Save Video ──▶ output/tela/video_00001_.mp4 + preview
+```
 
 ## Compatibility
 
-- Modern ComfyUI (the `comfy_api.latest` / `io.ComfyNode` generation) gets a **v3 node** with a
-  native `ui.PreviewVideo` result.
-- Older builds automatically fall back to a **classic `INPUT_TYPES` node** that reports its result
+- Modern ComfyUI (the `comfy_api.latest` / `io.ComfyNode` generation) gets **v3 nodes** with native
+  `ui.PreviewVideo` results.
+- Older builds automatically fall back to **classic `INPUT_TYPES` nodes** that report their result
   through the legacy `gifs` UI payload.
-- Works next to `tela`'s own node. Because `video_path` is socket-only, a render made from the CLI
-  (`tela render -o …`) should go through ComfyUI's own `Load Video` node instead — that one reads from
-  the `input` folder, whereas this node is fed by a link.
+- Works next to `tela`'s own nodes.
+
+## Notes
+
+Two things the HTTP API does not offer, and therefore neither do these nodes: `sigmas` / `denoise`
+(so no latent-refine second pass) and LoRA stacks (only `--lora` at launch). Live preview and AV-latent
+upscaling need in-process access and belong to the subprocess/ctypes plugins instead.
+
+Written with an AI coding agent (DeepSeek Harness) after
+[`tela` #144](https://github.com/sfumato-ai/tela/issues/144) showed that a finished render can be
+lost to a single transient poll error.
 
 ## License
 
 MIT
-
-## Notes
-
-Written with an AI coding agent (DeepSeek Harness) after
-[`tela` #144](https://github.com/sfumato-ai/tela/issues/144) showed that a finished render can be
-lost to a single transient poll error. It is deliberately tiny: one file, no dependencies, no
-video decoding — the clip is already encoded, so the only honest thing left to do is put it
-somewhere permanent and say so.
-
