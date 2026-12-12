@@ -132,7 +132,7 @@ TelaVideoRender.video_path ──▶ Better Tela Save Video ──▶ output/tel
 
 ## Localisation
 
-Every label and tooltip lives in `locales/`, one folder per language — including English:
+Every label and tooltip has a locale file, one folder per language:
 
 ```
 better_tela/
@@ -145,9 +145,12 @@ The UI language decides which one wins; missing keys fall back to English, so a 
 is fine. This is a plain core feature: `server.py` serves everything under `custom_nodes/*/locales/*/`
 at `/i18n` and the frontend merges it over its built-in strings.
 
-**Why not put tooltips in the Python schema?** Because the frontend prefers a raw tooltip over a
-localised one (`GraphView`: `e.tooltip || describeInput(e.name)`). Shipping English strings in the
-schema silently shadows every translation, so the schema is tooltip-free and the text lives here.
+**What actually gets translated, and what cannot be.** The node name, the node description and the
+socket hover all go through the i18n store, so they follow the UI language. The right-hand *info
+panel* does not: it renders whatever `/object_info` reports, so the per-input tooltip column shows the
+schema strings, which are English. Those therefore stay in the Python schema — moving them into
+`locales/` made the column empty instead of Chinese. Verified by removing them and watching the panel
+go blank.
 
 Codes the frontend knows: `en`, `zh`, `zh-TW`, `ja`, `ko`, `ru`, `fr`, `de`, `es`, `it`, `pt-BR`,
 `tr`, `fa`, `he`, `ar`.

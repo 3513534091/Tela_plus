@@ -1,4 +1,4 @@
-"""better_tela — first/last-frame video generation against a running ``tela serve``.
+"""better_tela 鈥?first/last-frame video generation against a running ``tela serve``.
 
 The official ComfyUI nodes only expose ``prompt / size / frames / seed / audio /
 model / quant / steps / cfg / input_reference``.  Since tela 0.5.18 the HTTP API
@@ -6,10 +6,8 @@ also accepts ``first_frame`` and ``last_frame``, but nothing in ComfyUI surfaces
 them -- an image has to be shipped as a **data URI**, and it only works on the
 FL2VA checkpoint.  This node closes that gap:
 
-    first_frame ─┐
-                 ├─▶ POST /v1/videos ─▶ poll ─▶ GET .../content ─▶ output/ + preview
-    last_frame  ─┘
-
+    first_frame 鈹€鈹?                 鈹溾攢鈻?POST /v1/videos 鈹€鈻?poll 鈹€鈻?GET .../content 鈹€鈻?output/ + preview
+    last_frame  鈹€鈹?
 What the two images mean (they are *not* reference images):
 
 * ``first_frame`` only  -> image-to-video: frame 0 is exactly this picture.
@@ -83,7 +81,7 @@ def _http_request(url, method="GET", body=None, content_type=None, timeout=900,
                 reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
                 raise RuntimeError(
                     f"{DISPLAY_NAME}: tela serve unreachable at {url}: {reason}. "
-                    f"Start it with D:\\Tela\\启动Tela.bat and check /health."
+                    f"Start it with D:\\Tela\\鍚姩Tela.bat and check /health."
                 ) from exc
             time.sleep(min(delay_s, remaining_s))
             delay_s = min(delay_s * 2.0, RETRY_BACKOFF_MAX_S)
@@ -343,8 +341,36 @@ def render_first_last_video(prompt, width=512, height=768, frames=22, seed=0,
 # --------------------------------------------------------------------------- #
 # New-style node (comfy_api v3)
 # --------------------------------------------------------------------------- #
-# Input tooltips deliberately live in locales/en/nodeDefs.json and
-# locales/zh/nodeDefs.json, not here -- see the note inside define_schema().
+# The tooltips have to live in the schema: the right-hand info panel renders
+# whatever `/object_info` reports and never consults the i18n store, so text only
+# present in locales/ shows up as an empty cell there. The zh locale still covers
+# the node name, the node description and the socket hover.
+_INPUT_HELP = {
+    "server_url": "Where `tela serve` listens. This machine runs it on 8765; "
+                  "upstream's default is 8080.",
+    "prompt": "What happens between the frames. Frame 0 is locked to your image, "
+              "so describe how what is already there moves.",
+    "width": "Must be a multiple of 32.",
+    "height": "Must be a multiple of 32.",
+    "frames": "tela rounds this up to 17*n+5 (5, 22, 39, 56, 73, 90, 107, 124, ...).",
+    "cfg": "0 = do not send the field at all, letting the server use its own default.",
+    "first_frame": "IMAGE for frame 0. With only this it behaves as image-to-video. "
+                   "Sent as a data URI.",
+    "last_frame": "IMAGE the clip resolves into. Both frames given = a transition; "
+                  "the same image in both = a seamless loop, but the picture will "
+                  "barely move.",
+    "prompt_neg": "Negative prompt. The JSON key is `prompt_neg`, not `negative_prompt`.",
+    "model": "Must be an FL2VA checkpoint for first/last frames. Switching reloads "
+             "weights (~3-4 s).",
+    "shift": "Video shift as a STRING pair like \"12/3\" or \"6/3\". "
+             "Sending a bare number is a 400.",
+    "knots": "Optional knot curve, e.g. \"1.0,0.9,0.7,0.4,0.0\". Empty = omit.",
+    "spark": "Spark sparse attention: auto = leave the server default alone.",
+    "filename_prefix": "Slash makes a subfolder; a counter is appended and nothing "
+                       "is overwritten.",
+    "timeout_s": "Cancel the job if it is still running after this; the server-side "
+                 "entry is deleted too.",
+}
 
 
 def _build_v3_node():
@@ -365,36 +391,47 @@ def _build_v3_node():
                     "with a preview. Fills the gap the official nodes leave open."
                 ),
                 is_output_node=True,
-                # No per-input ``tooltip`` on purpose. The frontend prefers a raw
-                # tooltip over the localised one (GraphView: ``e.tooltip ||
-                # describeInput(e.name)``), so shipping English here would shadow
-                # every translation. The texts live in ``locales/<lang>/nodeDefs.json``
-                # instead, English included, which the frontend resolves per locale.
                 inputs=[
-                    io.String.Input("server_url", default=DEFAULT_SERVER_URL),
-                    io.String.Input("prompt", multiline=True, default=""),
-                    io.Int.Input("width", default=512, min=32, max=4096, step=32),
-                    io.Int.Input("height", default=768, min=32, max=4096, step=32),
-                    io.Int.Input("frames", default=22, min=5, max=1024),
+                    io.String.Input("server_url", default=DEFAULT_SERVER_URL,
+                                    tooltip=_INPUT_HELP["server_url"]),
+                    io.String.Input("prompt", multiline=True, default="",
+                                    tooltip=_INPUT_HELP["prompt"]),
+                    io.Int.Input("width", default=512, min=32, max=4096, step=32,
+                                 tooltip=_INPUT_HELP["width"]),
+                    io.Int.Input("height", default=768, min=32, max=4096, step=32,
+                                 tooltip=_INPUT_HELP["height"]),
+                    io.Int.Input("frames", default=22, min=5, max=1024,
+                                 tooltip=_INPUT_HELP["frames"]),
                     io.Int.Input("seed", default=0, min=0, max=0xFFFFFFFF,
                                  control_after_generate=True),
                     io.Int.Input("steps", default=6, min=1, max=100),
-                    io.Float.Input("cfg", default=0.0, min=0.0, max=20.0, step=0.1),
+                    io.Float.Input("cfg", default=0.0, min=0.0, max=20.0, step=0.1,
+                                   tooltip=_INPUT_HELP["cfg"]),
                     io.Combo.Input("sampler", options=list(SAMPLERS), default="euler"),
                     io.Combo.Input("audio", options=list(AUDIO_MODES), default="none"),
-                    io.Image.Input("first_frame", **opt),
-                    io.Image.Input("last_frame", **opt),
-                    io.String.Input("prompt_neg", multiline=True, default="", **opt),
-                    io.String.Input("model", default=DEFAULT_MODEL, **opt),
-                    io.String.Input("shift", default="12/3", **adv),
-                    io.String.Input("knots", default="", **adv),
-                    io.Combo.Input("spark", options=list(SPARK_MODES), default="auto", **adv),
-                    io.String.Input("filename_prefix", default=DEFAULT_PREFIX, **opt),
+                    io.Image.Input("first_frame", **opt,
+                                   tooltip=_INPUT_HELP["first_frame"]),
+                    io.Image.Input("last_frame", **opt,
+                                   tooltip=_INPUT_HELP["last_frame"]),
+                    io.String.Input("prompt_neg", multiline=True, default="", **opt,
+                                    tooltip=_INPUT_HELP["prompt_neg"]),
+                    io.String.Input("model", default=DEFAULT_MODEL, **opt,
+                                    tooltip=_INPUT_HELP["model"]),
+                    io.String.Input("shift", default="12/3", **adv,
+                                    tooltip=_INPUT_HELP["shift"]),
+                    io.String.Input("knots", default="", **adv,
+                                    tooltip=_INPUT_HELP["knots"]),
+                    io.Combo.Input("spark", options=list(SPARK_MODES), default="auto", **adv,
+                                   tooltip=_INPUT_HELP["spark"]),
+                    io.String.Input("filename_prefix", default=DEFAULT_PREFIX, **opt,
+                                    tooltip=_INPUT_HELP["filename_prefix"]),
                     io.Float.Input("poll_interval_s", default=0.5, min=0.1, max=10.0,
                                    step=0.1, **opt),
-                    io.Int.Input("timeout_s", default=1800, min=30, max=86400, **opt),
+                    io.Int.Input("timeout_s", default=1800, min=30, max=86400, **opt,
+                                 tooltip=_INPUT_HELP["timeout_s"]),
                 ],
-                outputs=[io.String.Output("video_path", display_name="video_path")],
+                outputs=[io.String.Output("video_path", display_name="video_path",
+                                          tooltip="Absolute path of the saved MP4.")],
             )
 
         @classmethod
@@ -425,7 +462,7 @@ def _build_v3_node():
 
 
 # --------------------------------------------------------------------------- #
-# Legacy node (INPUT_TYPES) — fallback for older ComfyUI builds.
+# Legacy node (INPUT_TYPES) 鈥?fallback for older ComfyUI builds.
 # --------------------------------------------------------------------------- #
 class TelaFirstLastFrameVideoLegacy:
     @classmethod
