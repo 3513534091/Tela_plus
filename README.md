@@ -107,7 +107,6 @@ ComfyUI UI straight from the node.
 cd ComfyUI/custom_nodes
 git clone https://github.com/3513534091/better_tela.git
 ```
-
 Restart ComfyUI. There is no `pip install` step: both nodes use only the standard library, plus the
 `numpy` / `PIL` / `torch` that ComfyUI already ships.
 
@@ -130,6 +129,25 @@ last_frame  ─┘
 
 TelaVideoRender.video_path ──▶ Better Tela Save Video ──▶ output/tela/video_00001_.mp4 + preview
 ```
+
+## Localisation
+
+The node names, descriptions and every input label/tooltip exist in English in the Python schema.
+A Chinese set lives in `locales/zh/nodeDefs.json`, and ComfyUI picks it up automatically when the UI
+language is set to 中文 — no code involved:
+
+```
+better_tela/
+  locales/
+    zh/
+      nodeDefs.json      ← { "<NodeType>": { display_name, description, inputs: { name: {name, tooltip} } } }
+```
+
+This is a plain core feature: `server.py` serves everything it finds under `custom_nodes/*/locales/*/`
+at `/i18n`, and the frontend merges it over the built-in strings. To add another language, copy the
+folder to `locales/<code>/` and translate — the codes the frontend knows are `zh`, `zh-TW`, `ja`, `ko`,
+`ru`, `fr`, `de`, `es`, `it`, `pt-BR`, `tr`, `fa`, `he`, `ar`. Missing keys fall back to English, so a
+partial translation is fine.
 
 ## Compatibility
 
