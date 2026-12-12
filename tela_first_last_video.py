@@ -368,6 +368,7 @@ def _build_v3_node():
         @classmethod
         def define_schema(cls):
             opt = dict(optional=True)
+            adv = dict(optional=True, advanced=True)
             return io.Schema(
                 node_id=NODE_ID,
                 display_name=DISPLAY_NAME,
@@ -402,10 +403,10 @@ def _build_v3_node():
                                     tooltip=_INPUT_HELP["prompt_neg"]),
                     io.String.Input("model", default=DEFAULT_MODEL, **opt,
                                     tooltip=_INPUT_HELP["model"]),
-                    io.String.Input("shift", default="12/3", **opt,
+                    io.String.Input("shift", default="12/3", **adv,
                                     tooltip=_INPUT_HELP["shift"]),
-                    io.String.Input("knots", default="", **opt, tooltip=_INPUT_HELP["knots"]),
-                    io.Combo.Input("spark", options=list(SPARK_MODES), default="auto", **opt,
+                    io.String.Input("knots", default="", **adv, tooltip=_INPUT_HELP["knots"]),
+                    io.Combo.Input("spark", options=list(SPARK_MODES), default="auto", **adv,
                                    tooltip=_INPUT_HELP["spark"]),
                     io.String.Input("filename_prefix", default=DEFAULT_PREFIX, **opt,
                                     tooltip="Slash makes a subfolder; a counter is appended."),
@@ -469,9 +470,9 @@ class TelaFirstLastFrameVideoLegacy:
                 "last_frame": ("IMAGE",),
                 "prompt_neg": ("STRING", {"multiline": True, "default": ""}),
                 "model": ("STRING", {"default": DEFAULT_MODEL}),
-                "shift": ("STRING", {"default": "12/3"}),
-                "knots": ("STRING", {"default": ""}),
-                "spark": (list(SPARK_MODES), {"default": "auto"}),
+                "shift": ("STRING", {"default": "12/3", "advanced": True}),
+                "knots": ("STRING", {"default": "", "advanced": True}),
+                "spark": (list(SPARK_MODES), {"default": "auto", "advanced": True}),
                 "filename_prefix": ("STRING", {"default": DEFAULT_PREFIX}),
                 "poll_interval_s": ("FLOAT", {"default": 0.5, "min": 0.1, "max": 10.0, "step": 0.1}),
                 "timeout_s": ("INT", {"default": 1800, "min": 30, "max": 86400}),

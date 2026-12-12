@@ -70,6 +70,10 @@ ComfyUI's progress bar (`comfy.utils.ProgressBar`, which throttles to 100 ms / 0
 `%` on the node the whole way through a long render. Outside ComfyUI the reporting degrades to a
 no-op, so the render helper still works from a plain script.
 
+**Advanced inputs:** `shift`, `knots` and `spark` are marked `advanced`, so they sit behind the
+node's Advanced toggle — the default view stays short, and the three power-user knobs are one click
+away instead of always occupying space.
+
 ## Node 2 — `Better Tela Save Video`
 
 Category `better_tela`. `TelaVideoRender` hands back a plain **string** holding the path of a
