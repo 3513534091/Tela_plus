@@ -343,22 +343,8 @@ def render_first_last_video(prompt, width=512, height=768, frames=22, seed=0,
 # --------------------------------------------------------------------------- #
 # New-style node (comfy_api v3)
 # --------------------------------------------------------------------------- #
-_INPUT_HELP = {
-    "server_url": "Where `tela serve` listens. This machine runs it on 8765; "
-                  "upstream's default is 8080.",
-    "first_frame": "IMAGE for frame 0. With only this it behaves as image-to-video. "
-                   "Sent as a data URI, which is the only form tela 0.5.18 accepts.",
-    "last_frame": "IMAGE the clip resolves into. Both frames given = a transition; "
-                  "the same image in both = a seamless loop.",
-    "prompt_neg": "Negative prompt. The JSON key is `prompt_neg`, not `negative_prompt`.",
-    "shift": "Video shift as a STRING pair like \"12/3\" or \"6/3\". "
-             "Sending a bare number is a 400.",
-    "knots": "Optional knot curve, e.g. \"1.0,0.9,0.7,0.4,0.0\". Empty = omit.",
-    "model": "Must be an FL2VA checkpoint for first/last frames. Switching reloads "
-             "weights (~3-4 s).",
-    "spark": "Spark sparse attention: auto = leave the server default alone.",
-    "frames": "tela rounds this up to 17*n+5 (5, 22, 39, 56, 73, 90, 107, 124, ...).",
-}
+# Input tooltips deliberately live in locales/en/nodeDefs.json and
+# locales/zh/nodeDefs.json, not here -- see the note inside define_schema().
 
 
 def _build_v3_node():
@@ -379,44 +365,36 @@ def _build_v3_node():
                     "with a preview. Fills the gap the official nodes leave open."
                 ),
                 is_output_node=True,
+                # No per-input ``tooltip`` on purpose. The frontend prefers a raw
+                # tooltip over the localised one (GraphView: ``e.tooltip ||
+                # describeInput(e.name)``), so shipping English here would shadow
+                # every translation. The texts live in ``locales/<lang>/nodeDefs.json``
+                # instead, English included, which the frontend resolves per locale.
                 inputs=[
-                    io.String.Input("server_url", default=DEFAULT_SERVER_URL,
-                                    tooltip=_INPUT_HELP["server_url"]),
-                    io.String.Input("prompt", multiline=True, default="",
-                                    tooltip="What happens between the frames."),
-                    io.Int.Input("width", default=512, min=32, max=4096, step=32,
-                                 tooltip="Must be a multiple of 32."),
-                    io.Int.Input("height", default=768, min=32, max=4096, step=32,
-                                 tooltip="Must be a multiple of 32."),
-                    io.Int.Input("frames", default=22, min=5, max=1024,
-                                 tooltip=_INPUT_HELP["frames"]),
+                    io.String.Input("server_url", default=DEFAULT_SERVER_URL),
+                    io.String.Input("prompt", multiline=True, default=""),
+                    io.Int.Input("width", default=512, min=32, max=4096, step=32),
+                    io.Int.Input("height", default=768, min=32, max=4096, step=32),
+                    io.Int.Input("frames", default=22, min=5, max=1024),
                     io.Int.Input("seed", default=0, min=0, max=0xFFFFFFFF,
                                  control_after_generate=True),
                     io.Int.Input("steps", default=6, min=1, max=100),
-                    io.Float.Input("cfg", default=0.0, min=0.0, max=20.0, step=0.1,
-                                   tooltip="0 = let the server pick its default."),
+                    io.Float.Input("cfg", default=0.0, min=0.0, max=20.0, step=0.1),
                     io.Combo.Input("sampler", options=list(SAMPLERS), default="euler"),
                     io.Combo.Input("audio", options=list(AUDIO_MODES), default="none"),
-                    io.Image.Input("first_frame", **opt, tooltip=_INPUT_HELP["first_frame"]),
-                    io.Image.Input("last_frame", **opt, tooltip=_INPUT_HELP["last_frame"]),
-                    io.String.Input("prompt_neg", multiline=True, default="", **opt,
-                                    tooltip=_INPUT_HELP["prompt_neg"]),
-                    io.String.Input("model", default=DEFAULT_MODEL, **opt,
-                                    tooltip=_INPUT_HELP["model"]),
-                    io.String.Input("shift", default="12/3", **adv,
-                                    tooltip=_INPUT_HELP["shift"]),
-                    io.String.Input("knots", default="", **adv, tooltip=_INPUT_HELP["knots"]),
-                    io.Combo.Input("spark", options=list(SPARK_MODES), default="auto", **adv,
-                                   tooltip=_INPUT_HELP["spark"]),
-                    io.String.Input("filename_prefix", default=DEFAULT_PREFIX, **opt,
-                                    tooltip="Slash makes a subfolder; a counter is appended."),
+                    io.Image.Input("first_frame", **opt),
+                    io.Image.Input("last_frame", **opt),
+                    io.String.Input("prompt_neg", multiline=True, default="", **opt),
+                    io.String.Input("model", default=DEFAULT_MODEL, **opt),
+                    io.String.Input("shift", default="12/3", **adv),
+                    io.String.Input("knots", default="", **adv),
+                    io.Combo.Input("spark", options=list(SPARK_MODES), default="auto", **adv),
+                    io.String.Input("filename_prefix", default=DEFAULT_PREFIX, **opt),
                     io.Float.Input("poll_interval_s", default=0.5, min=0.1, max=10.0,
                                    step=0.1, **opt),
-                    io.Int.Input("timeout_s", default=1800, min=30, max=86400, **opt,
-                                 tooltip="Cancel the job if it is still running after this."),
+                    io.Int.Input("timeout_s", default=1800, min=30, max=86400, **opt),
                 ],
-                outputs=[io.String.Output("video_path", display_name="video_path",
-                                          tooltip="Absolute path of the saved MP4.")],
+                outputs=[io.String.Output("video_path", display_name="video_path")],
             )
 
         @classmethod

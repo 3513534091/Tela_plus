@@ -1,0 +1,86 @@
+{
+  "TelaFirstLastFrameVideo": {
+    "display_name": "Better Tela First/Last Frame Video",
+    "inputs": {
+      "server_url": {
+        "tooltip": "Where `tela serve` listens. This machine runs it on 8765; upstream's default is 8080."
+      },
+      "prompt": {
+        "tooltip": "What happens between the frames. Frame 0 is locked to your image, so describe how what is already there moves."
+      },
+      "width": {
+        "tooltip": "Must be a multiple of 32."
+      },
+      "height": {
+        "tooltip": "Must be a multiple of 32."
+      },
+      "frames": {
+        "tooltip": "tela rounds this up to 17*n+5 (5, 22, 39, 56, 73, 90, 107, 124, ...)."
+      },
+      "seed": {
+        "tooltip": "Fix it to compare runs; pair it with control-after-generate."
+      },
+      "steps": {
+        "tooltip": "6 suits drafts; 10-16 for a final. Steps do not decide how much motion you get."
+      },
+      "cfg": {
+        "tooltip": "0 = do not send the field at all, letting the server use its own default."
+      },
+      "sampler": {
+        "tooltip": "euler / lcm / piflow. The CLI has more (dpmpp, er_sde...), but HTTP only accepts these three."
+      },
+      "audio": {
+        "tooltip": "none = silent (fastest); generate = synthesise a track."
+      },
+      "first_frame": {
+        "tooltip": "IMAGE for frame 0. With only this it behaves as image-to-video. Sent as a data URI."
+      },
+      "last_frame": {
+        "tooltip": "IMAGE the clip resolves into. Both frames given = a transition; the same image in both = a seamless loop, but the picture will barely move."
+      },
+      "prompt_neg": {
+        "tooltip": "Negative prompt. The JSON key is `prompt_neg`, not `negative_prompt`."
+      },
+      "model": {
+        "tooltip": "Must be an FL2VA checkpoint for first/last frames. Switching reloads weights (~3-4 s)."
+      },
+      "shift": {
+        "tooltip": "Video shift as a STRING pair like \"12/3\" or \"6/3\". Sending a bare number is a 400."
+      },
+      "knots": {
+        "tooltip": "Optional knot curve, e.g. \"1.0,0.9,0.7,0.4,0.0\". Empty = omit."
+      },
+      "spark": {
+        "tooltip": "Spark sparse attention: auto = leave the server default alone."
+      },
+      "filename_prefix": {
+        "tooltip": "Slash makes a subfolder; a counter is appended and nothing is overwritten."
+      },
+      "poll_interval_s": {
+        "tooltip": "Seconds between status polls. It is also the resolution of the progress bar."
+      },
+      "timeout_s": {
+        "tooltip": "Cancel the job if it is still running after this; the server-side entry is deleted too."
+      }
+    },
+    "outputs": {
+      "0": {
+        "tooltip": "Absolute path of the saved MP4."
+      }
+    }
+  },
+  "TelaSaveVideo": {
+    "display_name": "Better Tela Save Video",
+    "inputs": {
+      "video_path": {
+        "tooltip": "Connect the video_path STRING output of TelaVideoRender. Socket-only on purpose: with no text widget to hide, the slot lines up with the output."
+      },
+      "filename_prefix": {
+        "tooltip": "Destination under the output folder; a slash creates a subfolder. A running counter is appended, so nothing is ever overwritten."
+      },
+      "mode": {
+        "tooltip": "copy = duplicate the file, hardlink = second name on the same volume (free, falls back to copy), move = take the file away."
+      }
+    }
+  }
+}

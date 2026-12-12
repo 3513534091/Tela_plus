@@ -132,22 +132,25 @@ TelaVideoRender.video_path ──▶ Better Tela Save Video ──▶ output/tel
 
 ## Localisation
 
-The node names, descriptions and every input label/tooltip exist in English in the Python schema.
-A Chinese set lives in `locales/zh/nodeDefs.json`, and ComfyUI picks it up automatically when the UI
-language is set to 中文 — no code involved:
+Every label and tooltip lives in `locales/`, one folder per language — including English:
 
 ```
 better_tela/
   locales/
-    zh/
-      nodeDefs.json      ← { "<NodeType>": { display_name, description, inputs: { name: {name, tooltip} } } }
+    en/nodeDefs.json   ← { "<NodeType>": { display_name, description, inputs: { <id>: {name, tooltip} } } }
+    zh/nodeDefs.json
 ```
 
-This is a plain core feature: `server.py` serves everything it finds under `custom_nodes/*/locales/*/`
-at `/i18n`, and the frontend merges it over the built-in strings. To add another language, copy the
-folder to `locales/<code>/` and translate — the codes the frontend knows are `zh`, `zh-TW`, `ja`, `ko`,
-`ru`, `fr`, `de`, `es`, `it`, `pt-BR`, `tr`, `fa`, `he`, `ar`. Missing keys fall back to English, so a
-partial translation is fine.
+The UI language decides which one wins; missing keys fall back to English, so a partial translation
+is fine. This is a plain core feature: `server.py` serves everything under `custom_nodes/*/locales/*/`
+at `/i18n` and the frontend merges it over its built-in strings.
+
+**Why not put tooltips in the Python schema?** Because the frontend prefers a raw tooltip over a
+localised one (`GraphView`: `e.tooltip || describeInput(e.name)`). Shipping English strings in the
+schema silently shadows every translation, so the schema is tooltip-free and the text lives here.
+
+Codes the frontend knows: `en`, `zh`, `zh-TW`, `ja`, `ko`, `ru`, `fr`, `de`, `es`, `it`, `pt-BR`,
+`tr`, `fa`, `he`, `ar`.
 
 ## Compatibility
 

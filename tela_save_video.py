@@ -160,27 +160,12 @@ def _build_v3_node():
                     "output folder without decoding it into images or audio."
                 ),
                 is_output_node=True,
+                # Tooltips live in locales/<lang>/nodeDefs.json: a raw tooltip here
+                # would shadow the localised one in the frontend.
                 inputs=[
-                    io.String.Input(
-                        "video_path",
-                        force_input=True,
-                        tooltip="Connect the video_path STRING output of TelaVideoRender. "
-                                "Socket-only on purpose: with no text widget to hide, the slot "
-                                "lines up with the output instead of leaving a gap.",
-                    ),
-                    io.String.Input(
-                        "filename_prefix",
-                        default=DEFAULT_PREFIX,
-                        tooltip="Destination under the output folder; a slash creates a subfolder. "
-                                "A running counter is appended, so nothing is ever overwritten.",
-                    ),
-                    io.Combo.Input(
-                        "mode",
-                        options=list(MODES),
-                        default=DEFAULT_MODE,
-                        tooltip="copy = duplicate the file, hardlink = second name on the same "
-                                "volume (free, falls back to copy), move = take the file away.",
-                    ),
+                    io.String.Input("video_path", force_input=True),
+                    io.String.Input("filename_prefix", default=DEFAULT_PREFIX),
+                    io.Combo.Input("mode", options=list(MODES), default=DEFAULT_MODE),
                 ],
                 outputs=[],
             )
